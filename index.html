@@ -189,6 +189,21 @@
             color: #333;
         }
         
+        .deuce-indicator {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+            color: #856404;
+            display: none;
+        }
+        
+        .deuce-indicator.show {
+            display: block;
+        }
+        
         .game-over {
             position: fixed;
             top: 0;
@@ -250,7 +265,11 @@
         <div class="instructions">
             <strong>How to use:</strong> Tap the button for the team that wins each point. 
             On desktop, use <strong>↑ UP</strong> for Team A or <strong>↓ DOWN</strong> for Team B. 
-            Game ends at 11 points.
+            Game ends at 11 points (must win by 2).
+        </div>
+        
+        <div class="deuce-indicator" id="deuceIndicator">
+            🔥 DEUCE! Must win by 2 points
         </div>
         
         <div class="scoreboard">
@@ -332,13 +351,25 @@
             document.getElementById('currentScore').textContent = scoreA + '-' + scoreB + '-' + serverNumber;
             document.getElementById('totalPoints').textContent = totalPoints;
             
-            if (scoreA >= 11 || scoreB >= 11) {
+            // Show deuce indicator if both teams are at 10 or higher and within 1 point
+            var deuceIndicator = document.getElementById('deuceIndicator');
+            if (scoreA >= 10 && scoreB >= 10 && Math.abs(scoreA - scoreB) <= 1) {
+                deuceIndicator.classList.add('show');
+            } else {
+                deuceIndicator.classList.remove('show');
+            }
+            
+            // Check for game over: must reach 11 AND win by 2
+            if ((scoreA >= 11 || scoreB >= 11) && Math.abs(scoreA - scoreB) >= 2) {
                 showGameOver();
             }
         }
         
         function pointWon(team) {
-            if (scoreA >= 11 || scoreB >= 11) return;
+            // Don't allow scoring if game is already over
+            if ((scoreA >= 11 || scoreB >= 11) && Math.abs(scoreA - scoreB) >= 2) {
+                return;
+            }
             
             totalPoints++;
             
