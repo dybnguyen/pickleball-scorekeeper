@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pickleball">
+    <title>Pickleball Scorekeeper</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            touch-action: manipulation;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 1.8em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+        
+        .install-prompt {
+            background: #e8f4f8;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.85em;
+            color: #555;
+            text-align: center;
+            display: none;
+        }
+        
+        .install-prompt.show {
+            display: block;
+        }
+        
+        .install-prompt strong {
+            color: #333;
+        }
+        
+        .scoreboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .team {
+            text-align: center;
+            padding: 25px 15px;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .team-a {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .team-b {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .team.serving {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .team-name {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .score {
+            font-size: 3.5em;
+            font-weight: bold;
+            margin: 8px 0;
+        }
+        
+        .serve-indicator {
+            font-size: 0.85em;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .team.serving .serve-indicator {
+            opacity: 1;
+        }
+        
+        .serve-number {
+            background: rgba(255,255,255,0.3);
+            padding: 4px 12px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        
+        button {
+            padding: 18px 20px;
+            font-size: 1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+            touch-action: manipulation;
+        }
+        
+        .btn-team-a {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .btn-team-b {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        button:active {
+            transform: scale(0.95);
+        }
+        
+        .reset-btn {
+            background: #555;
+            grid-column: 1 / -1;
+            padding: 15px;
+        }
+        
+        .stats {
+            background: #f5f5f5;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            color: #666;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+        
+        .instructions {
+            background: #e8f4f8;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.85em;
+            color: #555;
+        }
+        
+        .instructions strong {
+            color: #333;
+        }
+        
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .game-over.show {
+            display: flex;
+        }
+        
+        .game-over-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 350px;
+            margin: 20px;
+        }
+        
+        .game-over h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+        
+        .winner {
+            font-size: 2.5em;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 480px) {
+            .score {
+                font-size: 3em;
+            }
+            
+            h1 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏓 Pickleball Scorekeeper</h1>
+        <div class="subtitle">Doubles Match</div>
+        
+        <div class="install-prompt" id="installPrompt">
+            <strong>📱 Tip:</strong> Tap the Share button in Safari and select "Add to Home Screen" to install this app!
+        </div>
+        
+        <div class="instructions">
+            <strong>How to use:</strong> Tap the button for the team that wins each point. 
+            On desktop, use <strong>↑ UP</strong> for Team A or <strong>↓ DOWN</strong> for Team B. 
+            Game ends at 11 points.
+        </div>
+        
+        <div class="scoreboard">
+            <div class="team team-a serving" id="teamA">
+                <div class="team-name">TEAM A</div>
+                <div class="score" id="scoreA">0</div>
+                <div class="serve-indicator">● SERVING</div>
+                <div class="serve-number" id="serveNumA">Server #2</div>
+            </div>
+            
+            <div class="team team-b" id="teamB">
+                <div class="team-name">TEAM B</div>
+                <div class="score" id="scoreB">0</div>
+                <div class="serve-indicator">● SERVING</div>
+                <div class="serve-number" id="serveNumB">Server #1</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn-team-a" id="btnTeamA">Team A Wins Point</button>
+            <button class="btn-team-b" id="btnTeamB">Team B Wins Point</button>
+            <button class="reset-btn" id="btnReset">Reset Game</button>
+        </div>
+        
+        <div class="stats">
+            <div><strong>Current Score:</strong> <span id="currentScore">0-0-2</span></div>
+            <div><strong>Total Points Played:</strong> <span id="totalPoints">0</span></div>
+        </div>
+    </div>
+    
+    <div class="game-over" id="gameOver">
+        <div class="game-over-content">
+            <h2>🎉 Game Over!</h2>
+            <div class="winner" id="winner"></div>
+            <div style="margin: 15px 0; font-size: 1.1em;">
+                Final Score: <span id="finalScore"></span>
+            </div>
+            <div style="margin-bottom: 20px; color: #666;">
+                Total Points Played: <span id="finalTotalPoints"></span>
+            </div>
+            <button id="btnNewGame" style="padding: 15px 40px; background: #667eea;">New Game</button>
+        </div>
+    </div>
+    
+    <script>
+        var scoreA = 0;
+        var scoreB = 0;
+        var servingTeam = 'A';
+        var serverNumber = 2;
+        var totalPoints = 0;
+        
+        // Detect if running as standalone app
+        var isStandalone = window.matchMedia('(display-mode: standalone)').matches || 
+                           window.navigator.standalone === true;
+        
+        // Show install prompt only if not standalone and on iOS
+        var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+        if (!isStandalone && isIOS) {
+            document.getElementById('installPrompt').classList.add('show');
+        }
+        
+        function updateDisplay() {
+            document.getElementById('scoreA').textContent = scoreA;
+            document.getElementById('scoreB').textContent = scoreB;
+            
+            var teamADiv = document.getElementById('teamA');
+            var teamBDiv = document.getElementById('teamB');
+            
+            if (servingTeam === 'A') {
+                teamADiv.classList.add('serving');
+                teamBDiv.classList.remove('serving');
+                document.getElementById('serveNumA').textContent = 'Server #' + serverNumber;
+            } else {
+                teamBDiv.classList.add('serving');
+                teamADiv.classList.remove('serving');
+                document.getElementById('serveNumB').textContent = 'Server #' + serverNumber;
+            }
+            
+            document.getElementById('currentScore').textContent = scoreA + '-' + scoreB + '-' + serverNumber;
+            document.getElementById('totalPoints').textContent = totalPoints;
+            
+            if (scoreA >= 11 || scoreB >= 11) {
+                showGameOver();
+            }
+        }
+        
+        function pointWon(team) {
+            if (scoreA >= 11 || scoreB >= 11) return;
+            
+            totalPoints++;
+            
+            if (team === servingTeam) {
+                if (team === 'A') {
+                    scoreA++;
+                } else {
+                    scoreB++;
+                }
+            } else {
+                serverNumber++;
+                if (serverNumber > 2) {
+                    serverNumber = 1;
+                    servingTeam = servingTeam === 'A' ? 'B' : 'A';
+                }
+            }
+            
+            updateDisplay();
+        }
+        
+        function showGameOver() {
+            var winner = scoreA >= 11 ? 'Team A' : 'Team B';
+            document.getElementById('winner').textContent = winner + ' Wins!';
+            document.getElementById('finalScore').textContent = scoreA + ' - ' + scoreB;
+            document.getElementById('finalTotalPoints').textContent = totalPoints;
+            document.getElementById('gameOver').classList.add('show');
+        }
+        
+        function resetGame() {
+            scoreA = 0;
+            scoreB = 0;
+            servingTeam = 'A';
+            serverNumber = 2;
+            totalPoints = 0;
+            document.getElementById('gameOver').classList.remove('show');
+            updateDisplay();
+        }
+        
+        // Button event listeners
+        document.getElementById('btnTeamA').addEventListener('click', function() {
+            pointWon('A');
+        });
+        
+        document.getElementById('btnTeamB').addEventListener('click', function() {
+            pointWon('B');
+        });
+        
+        document.getElementById('btnReset').addEventListener('click', function() {
+            resetGame();
+        });
+        
+        document.getElementById('btnNewGame').addEventListener('click', function() {
+            resetGame();
+        });
+        
+        // Keyboard controls
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                pointWon('A');
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                pointWon('B');
+            }
+        });
+        
+        // Prevent scrolling when swiping
+        document.addEventListener('touchmove', function(e) {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // Initialize display
+        updateDisplay();
+    </script>
+</body>
+</html>
